@@ -60,11 +60,6 @@ type QueryMethod string
 const (
 	// DNS TXT resource record (RR) lookup algorithm
 	QueryMethodDNSTXT QueryMethod = "dns/txt"
-
-	// maxRSAKeyBits is the largest RSA modulus accepted from a DKIM key
-	// record. RFC 8301 section 3.2 requires verifying 1024-4096 bit keys and
-	// allows larger ones; 8192 bounds CPU cost while covering practical use.
-	maxRSAKeyBits = 8192
 )
 
 type txtLookupFunc func(domain string) ([]string, error)
@@ -101,6 +96,11 @@ func queryDNSTXT(domain, selector string, txtLookup txtLookupFunc) (*queryResult
 		return nil, permFailError("multiple TXT records found for key")
 	}
 }
+
+// maxRSAKeyBits caps RSA moduli from DKIM key records. RFC 8301 section 3.2
+// requires verifying 1024-4096 bit keys and allows larger ones; 8192 bounds
+// verification cost while covering practical use.
+const maxRSAKeyBits = 8192
 
 func parsePublicKey(s string) (*queryResult, error) {
 	params, err := parseHeaderParams(s)
