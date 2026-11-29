@@ -60,6 +60,11 @@ type QueryMethod string
 const (
 	// DNS TXT resource record (RR) lookup algorithm
 	QueryMethodDNSTXT QueryMethod = "dns/txt"
+
+	// maxRSAKeyBits is the largest RSA modulus accepted from a DKIM key
+	// record. RFC 8301 section 3.2 requires verifying 1024-4096 bit keys and
+	// allows larger ones; 8192 bounds CPU cost while covering practical use.
+	maxRSAKeyBits = 8192
 )
 
 type txtLookupFunc func(domain string) ([]string, error)
@@ -142,6 +147,12 @@ func parsePublicKey(s string) (*queryResult, error) {
 		// RSA keys of less than 1024 bits as valid signatures.
 		if rsaPub.N.BitLen() < 1024 {
 			return nil, permFailError(fmt.Sprintf("key is too short: want 1024 bits, has %v bits", rsaPub.N.BitLen()))
+		}
+		// Bound verification cost: Go caps the public exponent at 32 bits but
+		// not the modulus. A DNS TXT record over TCP can carry a very large
+		// key; reject anything above maxRSAKeyBits as permfail.
+		if rsaPub.N.BitLen() > maxRSAKeyBits {
+			return nil, permFailError(fmt.Sprintf("key is too long: want at most %v bits, has %v bits", maxRSAKeyBits, rsaPub.N.BitLen()))
 		}
 		res.Verifier = rsaVerifier{rsaPub}
 		res.KeyAlgo = "rsa"

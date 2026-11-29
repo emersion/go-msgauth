@@ -6,6 +6,8 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"fmt"
+	"math/big"
+	"strings"
 	"testing"
 )
 
@@ -57,5 +59,52 @@ func TestParsePublicKey_shortRSAKey(t *testing.T) {
 	_, err = parsePublicKey(record)
 	if !IsPermFail(err) {
 		t.Errorf("Expected permfail for %v-bit RSA key, got: %v", key.N.BitLen(), err)
+	}
+}
+
+// rsaPublicKeyRecord builds a DKIM TXT key record from an RSA public key.
+func rsaPublicKeyRecord(pub *rsa.PublicKey) (string, error) {
+	der, err := x509.MarshalPKIXPublicKey(pub)
+	if err != nil {
+		return "", err
+	}
+	return "v=DKIM1; k=rsa; p=" + base64.StdEncoding.EncodeToString(der), nil
+}
+
+func TestParsePublicKey_acceptedRSAKey(t *testing.T) {
+	key, err := rsa.GenerateKey(cryptorand.Reader, 2048)
+	if err != nil {
+		t.Fatal("Expected no error while generating RSA key, got:", err)
+	}
+	record, err := rsaPublicKeyRecord(&key.PublicKey)
+	if err != nil {
+		t.Fatal("Expected no error while marshaling RSA key, got:", err)
+	}
+
+	res, err := parsePublicKey(record)
+	if err != nil {
+		t.Fatalf("Expected 2048-bit RSA key to be accepted, got: %v", err)
+	}
+	if res.KeyAlgo != "rsa" {
+		t.Errorf("Expected key algo rsa, got: %v", res.KeyAlgo)
+	}
+}
+
+func TestParsePublicKey_oversizedRSAKey(t *testing.T) {
+	// Synthetic modulus: avoid GenerateKey for >maxRSAKeyBits (too slow).
+	n := new(big.Int).Lsh(big.NewInt(1), maxRSAKeyBits+1)
+	n.Sub(n, big.NewInt(1))
+	pub := &rsa.PublicKey{N: n, E: 65537}
+	record, err := rsaPublicKeyRecord(pub)
+	if err != nil {
+		t.Fatal("Expected no error while marshaling RSA key, got:", err)
+	}
+
+	_, err = parsePublicKey(record)
+	if !IsPermFail(err) {
+		t.Fatalf("Expected permfail for %v-bit RSA key, got: %v", pub.N.BitLen(), err)
+	}
+	if !strings.Contains(err.Error(), "too long") {
+		t.Errorf("Expected error to mention too long, got: %v", err)
 	}
 }
