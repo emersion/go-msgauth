@@ -71,6 +71,14 @@ func rsaPublicKeyRecord(pub *rsa.PublicKey) (string, error) {
 	return "v=DKIM1; k=rsa; p=" + base64.StdEncoding.EncodeToString(der), nil
 }
 
+// syntheticRSAPublicKey builds an rsa.PublicKey with modulus BitLen bits
+// without GenerateKey (too slow for large sizes).
+func syntheticRSAPublicKey(bits int) *rsa.PublicKey {
+	n := new(big.Int).Lsh(big.NewInt(1), uint(bits))
+	n.Sub(n, big.NewInt(1))
+	return &rsa.PublicKey{N: n, E: 65537}
+}
+
 func TestParsePublicKey_acceptedRSAKey(t *testing.T) {
 	key, err := rsa.GenerateKey(cryptorand.Reader, 2048)
 	if err != nil {
@@ -90,11 +98,20 @@ func TestParsePublicKey_acceptedRSAKey(t *testing.T) {
 	}
 }
 
+func TestParsePublicKey_maxRSAKeyAccepted(t *testing.T) {
+	pub := syntheticRSAPublicKey(maxRSAKeyBits)
+	record, err := rsaPublicKeyRecord(pub)
+	if err != nil {
+		t.Fatal("Expected no error while marshaling RSA key, got:", err)
+	}
+
+	if _, err := parsePublicKey(record); err != nil {
+		t.Fatalf("Expected %v-bit RSA key to be accepted, got: %v", pub.N.BitLen(), err)
+	}
+}
+
 func TestParsePublicKey_oversizedRSAKey(t *testing.T) {
-	// Synthetic modulus: avoid GenerateKey for >maxRSAKeyBits (too slow).
-	n := new(big.Int).Lsh(big.NewInt(1), maxRSAKeyBits+1)
-	n.Sub(n, big.NewInt(1))
-	pub := &rsa.PublicKey{N: n, E: 65537}
+	pub := syntheticRSAPublicKey(maxRSAKeyBits + 1)
 	record, err := rsaPublicKeyRecord(pub)
 	if err != nil {
 		t.Fatal("Expected no error while marshaling RSA key, got:", err)
