@@ -41,6 +41,9 @@ func queryTest(domain, selector string, txtLookup txtLookupFunc) (*queryResult, 
 }
 
 func TestParsePublicKey_shortRSAKey(t *testing.T) {
+	// See https://pkg.go.dev/crypto/rsa#hdr-Minimum_key_size
+	t.Setenv("GODEBUG", "rsa1024min=0")
+
 	key, err := rsa.GenerateKey(cryptorand.Reader, 1020)
 	if err != nil {
 		t.Fatal("Expected no error while generating RSA key, got:", err)
