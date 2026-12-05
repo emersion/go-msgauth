@@ -109,10 +109,15 @@ func formatValue(s string) string {
 	}
 
 	if shouldQuote {
-		return `"` + strings.Replace(s, `"`, `\"`, -1) + `"`
+		return `"` + quotedPairReplacer.Replace(s) + `"`
 	}
 	return s
 }
+
+// quotedPairReplacer escapes the characters that cannot appear unescaped
+// inside a quoted-string. Without escaping the backslash, a value containing
+// a backslash would end the quoted-string early.
+var quotedPairReplacer = strings.NewReplacer(`\`, `\\`, `"`, `\"`)
 
 var addressOk = map[rune]struct{}{
 	// Most ASCII punctuation except for:
