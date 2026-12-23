@@ -187,6 +187,10 @@ func parallelVerify(r io.Reader, h header, signatures []*signature, options *Ver
 	}
 
 	if _, err := io.Copy(io.MultiWriter(writers...), r); err != nil {
+		// Unblock verify goroutines on read error
+		for _, wr := range pipeWriters {
+			wr.CloseWithError(err)
+		}
 		return nil, err
 	}
 	for _, wr := range pipeWriters {
