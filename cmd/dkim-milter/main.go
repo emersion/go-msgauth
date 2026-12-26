@@ -128,6 +128,12 @@ func parseAddressDomain(s string) (string, error) {
 	return parts[1], nil
 }
 
+func (s *session) MailFrom(from string, m *milter.Modifier) (milter.Response, error) {
+	s.authResDelete = nil
+	s.headerBuf.Reset()
+	return milter.RespContinue, nil
+}
+
 func (s *session) Header(name string, value string, m *milter.Modifier) (milter.Response, error) {
 	if strings.EqualFold(name, "From") || strings.EqualFold(name, "Sender") {
 		domain, err := parseAddressDomain(value)
@@ -412,7 +418,7 @@ func main() {
 			return &session{}
 		},
 		Actions:  milter.OptAddHeader | milter.OptChangeHeader,
-		Protocol: milter.OptNoConnect | milter.OptNoHelo | milter.OptNoMailFrom | milter.OptNoRcptTo,
+		Protocol: milter.OptNoConnect | milter.OptNoHelo | milter.OptNoRcptTo,
 	}
 
 	ln, err := net.Listen(listenNetwork, listenAddr)
