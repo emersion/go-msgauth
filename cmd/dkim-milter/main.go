@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/signal"
 	"path"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -264,6 +265,7 @@ func (s *session) Body(m *milter.Modifier) (milter.Response, error) {
 		return nil, err
 	}
 
+	slices.Reverse(s.authResDelete)
 	for _, index := range s.authResDelete {
 		if err := m.ChangeHeader(index, "Authentication-Results", ""); err != nil {
 			return nil, err
