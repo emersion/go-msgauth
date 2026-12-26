@@ -101,7 +101,7 @@ func (f *stringSliceFlag) Set(value string) error {
 type session struct {
 	milter.NoOpMilter
 
-	authResDelete []int
+	authResDelete []int // per header name, 1-based indices
 	headerBuf     bytes.Buffer
 
 	signDomain     string
@@ -197,7 +197,7 @@ func (s *session) Headers(h textproto.MIMEHeader, m *milter.Modifier) (milter.Re
 	fields := h["Authentication-Results"]
 	for i, field := range fields {
 		if shouldDeleteAuthRes(field) {
-			s.authResDelete = append(s.authResDelete, i)
+			s.authResDelete = append(s.authResDelete, i+1)
 		}
 	}
 
