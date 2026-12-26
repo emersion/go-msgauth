@@ -144,7 +144,7 @@ func NewSigner(options *SignOptions) (*Signer, error) {
 	if options.HeaderKeys != nil {
 		ok := false
 		for _, k := range options.HeaderKeys {
-			if strings.EqualFold(k, "From") {
+			if asciiEqualFold(k, "From") {
 				ok = true
 				break
 			}

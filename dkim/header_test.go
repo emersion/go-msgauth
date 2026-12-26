@@ -146,6 +146,17 @@ func TestHeaderPicker_Pick(t *testing.T) {
 			t.Errorf("Pick() = %q, want %q", v, "")
 		}
 	})
+	t.Run("unicode upper-case letter in header field name", func(t *testing.T) {
+		headers := header{
+			"D\u212AIM-Signature: bad",
+			"DKIM-Signature: good",
+			"D\u212AIM-Signature: bad",
+		}
+		picker := newHeaderPicker(headers)
+		if v := picker.Pick("DKIM-Signature"); v != headers[1] {
+			t.Errorf("Pick() = %q, want %q", v, headers[1])
+		}
+	})
 }
 
 func TestFoldHeaderField(t *testing.T) {

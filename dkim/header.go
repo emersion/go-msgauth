@@ -74,6 +74,25 @@ func foldHeaderField(kv string) string {
 	return fold.String() + crlf
 }
 
+// asciiToLower returns s with all ASCII letters mapped to their lower case.
+//
+// Using strings.ToLower would also convert non-ASCII Unicode letters, and
+// e.g. "D\u212AIM-Signature" (kelvin sign) would be mixed up with
+// "dkim-signature".
+func asciiToLower(s string) string {
+	b := []byte(s)
+	for i, ch := range b {
+		if 'A' <= ch && ch <= 'Z' {
+			b[i] = ch - 'A' + 'a'
+		}
+	}
+	return string(b)
+}
+
+func asciiEqualFold(a, b string) bool {
+	return a == b || asciiToLower(a) == asciiToLower(b)
+}
+
 func parseHeaderField(s string) (string, string) {
 	key, value, _ := strings.Cut(s, ":")
 	return strings.TrimSpace(key), strings.TrimSpace(value)
@@ -158,14 +177,14 @@ func newHeaderPicker(h header) *headerPicker {
 }
 
 func (p *headerPicker) Pick(key string) string {
-	key = strings.ToLower(key)
+	key = asciiToLower(key)
 
 	at := p.picked[key]
 	for i := len(p.h) - 1; i >= 0; i-- {
 		kv := p.h[i]
 		k, _ := parseHeaderField(kv)
 
-		if !strings.EqualFold(k, key) {
+		if !asciiEqualFold(k, key) {
 			continue
 		}
 

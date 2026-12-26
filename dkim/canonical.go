@@ -112,10 +112,10 @@ type relaxedCanonicalizer struct{}
 func (c *relaxedCanonicalizer) CanonicalizeHeader(s string) string {
 	k, v, ok := strings.Cut(s, ":")
 	if !ok {
-		return strings.TrimSpace(strings.ToLower(s)) + ":" + crlf
+		return strings.TrimSpace(asciiToLower(s)) + ":" + crlf
 	}
 
-	k = strings.TrimSpace(strings.ToLower(k))
+	k = strings.TrimSpace(asciiToLower(k))
 	v = strings.Join(strings.FieldsFunc(v, func(r rune) bool {
 		return r == ' ' || r == '\t' || r == '\n' || r == '\r'
 	}), " ")

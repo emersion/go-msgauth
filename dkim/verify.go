@@ -123,7 +123,7 @@ func VerifyWithOptions(r io.Reader, options *VerifyOptions) ([]*Verification, er
 	var signatures []*signature
 	for i, kv := range h {
 		k, v := parseHeaderField(kv)
-		if strings.EqualFold(k, headerFieldName) {
+		if asciiEqualFold(k, headerFieldName) {
 			signatures = append(signatures, &signature{i, v})
 		}
 	}
@@ -235,8 +235,8 @@ func verify(h header, r io.Reader, sigField, sigValue string, options *VerifyOpt
 
 	if i, ok := params["i"]; ok {
 		verif.Identifier = stripWhitespace(i)
-		ident := strings.ToLower(verif.Identifier)
-		domain := strings.ToLower(verif.Domain)
+		ident := asciiToLower(verif.Identifier)
+		domain := asciiToLower(verif.Domain)
 		if !strings.HasSuffix(ident, "@"+domain) && !strings.HasSuffix(ident, "."+domain) {
 			return verif, permFailError("domain mismatch")
 		}
@@ -247,7 +247,7 @@ func verify(h header, r io.Reader, sigField, sigValue string, options *VerifyOpt
 	headerKeys := parseTagList(params["h"])
 	ok := false
 	for _, k := range headerKeys {
-		if strings.EqualFold(k, "from") {
+		if asciiEqualFold(k, "from") {
 			ok = true
 			break
 		}

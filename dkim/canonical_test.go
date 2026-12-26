@@ -93,6 +93,11 @@ var relaxedCanonicalizerHeaderTests = []struct {
 		"Subject \t:\t Ki \tmi \t \r\n No \t\r\n Na Wa\r\n",
 		"subject:Ki mi No Na Wa\r\n",
 	},
+	// Unicode character "kelvin sign" has an ASCII "k" lower-case conversion
+	{
+		"D\u212AIM-Signature: foo\r\n",
+		"d\u212Aim-signature:foo\r\n",
+	},
 }
 
 func TestRelaxedCanonicalizer_CanonicalizeHeader(t *testing.T) {
