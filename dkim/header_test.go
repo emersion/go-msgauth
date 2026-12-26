@@ -157,6 +157,17 @@ func TestHeaderPicker_Pick(t *testing.T) {
 			t.Errorf("Pick() = %q, want %q", v, headers[1])
 		}
 	})
+	t.Run("unicode space after header field name", func(t *testing.T) {
+		headers := header{
+			"Subject\u00a0: bad",
+			"Subject: good",
+			"Subject\u00a0: bad",
+		}
+		picker := newHeaderPicker(headers)
+		if v := picker.Pick("Subject"); v != headers[1] {
+			t.Errorf("Pick() = %q, want %q", v, headers[1])
+		}
+	})
 }
 
 func TestFoldHeaderField(t *testing.T) {

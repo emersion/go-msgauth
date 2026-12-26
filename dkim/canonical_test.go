@@ -98,6 +98,11 @@ var relaxedCanonicalizerHeaderTests = []struct {
 		"D\u212AIM-Signature: foo\r\n",
 		"d\u212Aim-signature:foo\r\n",
 	},
+	// Unicode character "no-break space" must not be trimmed
+	{
+		"Subject\u00a0: foo\r\n",
+		"subject\u00a0:foo\r\n",
+	},
 }
 
 func TestRelaxedCanonicalizer_CanonicalizeHeader(t *testing.T) {

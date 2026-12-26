@@ -11,7 +11,10 @@ import (
 	"strings"
 )
 
-const crlf = "\r\n"
+const (
+	crlf = "\r\n"
+	wsp  = " \t"
+)
 
 type header []string
 
@@ -95,7 +98,7 @@ func asciiEqualFold(a, b string) bool {
 
 func parseHeaderField(s string) (string, string) {
 	key, value, _ := strings.Cut(s, ":")
-	return strings.TrimSpace(key), strings.TrimSpace(value)
+	return strings.Trim(key, wsp), strings.TrimSpace(value)
 }
 
 func parseHeaderParams(s string) (map[string]string, error) {
